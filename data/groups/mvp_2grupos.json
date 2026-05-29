@@ -1,0 +1,140 @@
+{
+  "tournament": "FIFA World Cup 2026 (MVP — 2 grupos)",
+  "description": "Subconjunto para Fases 1–3: grupos A e B, 12 jogos, 3 rodadas.",
+  "groups": ["A", "B"],
+  "teams": ["MEX", "RSA", "KOR", "CZE", "CAN", "BIH", "QAT", "SUI"],
+  "matches": [
+    {
+      "id": "A1",
+      "grupo": "A",
+      "rodada": 1,
+      "fase": "grupos",
+      "mandante": "MEX",
+      "visitante": "RSA",
+      "data": "2026-06-11",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "A2",
+      "grupo": "A",
+      "rodada": 1,
+      "fase": "grupos",
+      "mandante": "KOR",
+      "visitante": "CZE",
+      "data": "2026-06-11",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "B1",
+      "grupo": "B",
+      "rodada": 1,
+      "fase": "grupos",
+      "mandante": "CAN",
+      "visitante": "BIH",
+      "data": "2026-06-12",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "B2",
+      "grupo": "B",
+      "rodada": 1,
+      "fase": "grupos",
+      "mandante": "QAT",
+      "visitante": "SUI",
+      "data": "2026-06-12",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "A3",
+      "grupo": "A",
+      "rodada": 2,
+      "fase": "grupos",
+      "mandante": "MEX",
+      "visitante": "KOR",
+      "data": "2026-06-17",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "A4",
+      "grupo": "A",
+      "rodada": 2,
+      "fase": "grupos",
+      "mandante": "RSA",
+      "visitante": "CZE",
+      "data": "2026-06-17",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "B3",
+      "grupo": "B",
+      "rodada": 2,
+      "fase": "grupos",
+      "mandante": "CAN",
+      "visitante": "QAT",
+      "data": "2026-06-18",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "B4",
+      "grupo": "B",
+      "rodada": 2,
+      "fase": "grupos",
+      "mandante": "BIH",
+      "visitante": "SUI",
+      "data": "2026-06-18",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "A5",
+      "grupo": "A",
+      "rodada": 3,
+      "fase": "grupos",
+      "mandante": "MEX",
+      "visitante": "CZE",
+      "data": "2026-06-22",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "A6",
+      "grupo": "A",
+      "rodada": 3,
+      "fase": "grupos",
+      "mandante": "RSA",
+      "visitante": "KOR",
+      "data": "2026-06-22",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "B5",
+      "grupo": "B",
+      "rodada": 3,
+      "fase": "grupos",
+      "mandante": "CAN",
+      "visitante": "SUI",
+      "data": "2026-06-23",
+      "gols_mandante": null,
+      "gols_visitante": null
+    },
+    {
+      "id": "B6",
+      "grupo": "B",
+      "rodada": 3,
+      "fase": "grupos",
+      "mandante": "BIH",
+      "visitante": "QAT",
+      "data": "2026-06-23",
+      "gols_mandante": null,
+      "gols_visitante": null
+    }
+  ]
+}

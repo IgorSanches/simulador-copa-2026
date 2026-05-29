@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Estado salvo pelo usuário
+data/saves/*.json
+!data/saves/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Testes / cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,7 @@
+{
+  "tournament": "FIFA World Cup 2026",
+  "description": "Placeholder — preencher na Fase 4 com os 72 jogos oficiais da fase de grupos.",
+  "groups": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  "teams": [],
+  "matches": []
+}

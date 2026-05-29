@@ -1,0 +1,8 @@
+# Fases 0–4: motor usa apenas biblioteca padrão do Python.
+
+# Fase 5 — interface web (descomente ao implementar)
+# fastapi>=0.115.0
+# uvicorn[standard]>=0.32.0
+
+# Testes (opcional, Fase 2+)
+# pytest>=8.0.0

@@ -1,0 +1,9 @@
+{
+  "description": "Confrontos base da fase de 32 avos (1º/2º de grupos). Slots de 3º colocados vêm do anexo_c_495.json na Fase 4.",
+  "round": "round_of_32",
+  "fixed_matchups": [
+    { "id": "R32-01", "home_slot": "2A", "away_slot": "2B", "note": "Exemplo — ajustar conforme tabela oficial FIFA" },
+    { "id": "R32-02", "home_slot": "1E", "away_slot": "3?", "note": "3? preenchido via Anexo C" }
+  ],
+  "_implementation_note": "Substituir por os 16 jogos oficiais quando integrar copa_2026.json completa."
+}

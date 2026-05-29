@@ -1,0 +1,13 @@
+{
+  "description": "Seleções do MVP (grupos A e B). Expandir na Fase 4 com as 48 seleções.",
+  "teams": [
+    { "code": "MEX", "name": "México", "fifa_ranking": 14, "fair_play": 0 },
+    { "code": "RSA", "name": "África do Sul", "fifa_ranking": 58, "fair_play": 0 },
+    { "code": "KOR", "name": "Coreia do Sul", "fifa_ranking": 23, "fair_play": 0 },
+    { "code": "CZE", "name": "Tchéquia", "fifa_ranking": 31, "fair_play": 0 },
+    { "code": "CAN", "name": "Canadá", "fifa_ranking": 27, "fair_play": 0 },
+    { "code": "BIH", "name": "Bósnia e Herzegovina", "fifa_ranking": 62, "fair_play": 0 },
+    { "code": "QAT", "name": "Catar", "fifa_ranking": 35, "fair_play": 0 },
+    { "code": "SUI", "name": "Suíça", "fifa_ranking": 17, "fair_play": 0 }
+  ]
+}
