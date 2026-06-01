@@ -89,6 +89,8 @@ class SimulationState:
     fase_atual: Phase = Phase.GROUPS
     rodada_atual: int = 1
     groups_finished: bool = False
+    knockout_round: str = "none"  # none | semi | final | complete
     scores: dict[str, dict[str, int]] = field(default_factory=dict)
     penalty_winners: dict[str, str] = field(default_factory=dict)
+    knockout_matches: list[dict[str, Any]] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)

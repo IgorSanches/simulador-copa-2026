@@ -1,8 +1,9 @@
-# Fases 0–4: motor usa apenas biblioteca padrão do Python.
+# v0.1.0 — Fases 0–1: motor e testes usam biblioteca padrão do Python.
+# Testes: python -m unittest discover -s tests -v
 
 # Fase 5 — interface web (descomente ao implementar)
 # fastapi>=0.115.0
 # uvicorn[standard]>=0.32.0
 
-# Testes (opcional, Fase 2+)
+# pytest (opcional; o projeto usa unittest por padrão)
 # pytest>=8.0.0

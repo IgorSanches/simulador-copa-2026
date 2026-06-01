@@ -1,56 +1,121 @@
-# Publicar no GitHub (v0.1.0)
+# Publicar no GitHub
 
-## O que já foi feito neste computador
+Guia para versionamento e envio do **Simulador Copa 2026** (versão **0.1.0**).
 
-1. `git init` — repositório local criado
-2. `git add` + commit — 30 arquivos (sem `data/saves/simulacao.json`)
-3. Branch `main`
-4. Tag `v0.1.0`
+Documentação geral do projeto: [ESTRUTURA.md](ESTRUTURA.md) · [README.md](../README.md)
 
-## O que você precisa fazer (uma vez)
+---
+
+## Versão 0.1.0 — o que inclui
+
+- Fase de grupos MVP (grupos A e B, 12 jogos)
+- CLI com menu 0–6 (placares, tabelas, avançar, salvar, carregar)
+- Auto-save ao avançar rodada
+- Tag Git: `v0.1.0`
+- Código: `src/__init__.py` → `__version__ = "0.1.0"`
+
+**Não versionado:** `data/saves/simulacao.json` (progresso local do usuário).
+
+---
+
+## O que já foi feito neste computador (setup local)
+
+1. `git init` — repositório local
+2. Commits iniciais na branch `main`
+3. Tag anotada `v0.1.0`
+
+Se você clonou de outra máquina, pule para [Publicar pela primeira vez](#publicar-pela-primeira-vez).
+
+---
+
+## Publicar pela primeira vez
 
 ### Passo 1 — Login no GitHub CLI
-
-Abra o PowerShell na pasta do projeto e execute:
 
 ```powershell
 & "C:\Program Files\GitHub CLI\gh.exe" auth login
 ```
 
-Escolha: **GitHub.com** → **HTTPS** → autenticar pelo **navegador** (ou token).
+Escolha: **GitHub.com** → **HTTPS** → login pelo **navegador** (ou token pessoal).
 
 ### Passo 2 — Criar repositório e enviar
 
 ```powershell
 cd "c:\Users\igor.c.silva\OneDrive - Accenture\06-Pessoal\05 - Training\Simulador Copa do mundo com Cursor"
 
-$git = "C:\Users\igor.c.silva\AppData\Local\Programs\Git\bin\git.exe"
+$git = "$env:LOCALAPPDATA\Programs\Git\bin\git.exe"
 $gh  = "C:\Program Files\GitHub CLI\gh.exe"
 
-# Cria repo público e faz push (ajuste o nome se quiser)
 & $gh repo create simulador-copa-2026 --public --source=. --remote=origin --push
-
-# Envia a tag da versão
 & $git push origin v0.1.0
 ```
 
+Ajuste `simulador-copa-2026` se quiser outro nome.
+
 ### Passo 3 — Release no GitHub (opcional)
 
-No site: **Releases** → **Draft a new release** → tag `v0.1.0` → descrever Fase 1.
+No repositório: **Releases** → **Draft a new release** → tag `v0.1.0`.
 
-## Alternativa sem `gh`
+Sugestão de notas:
 
-1. Crie um repositório vazio em https://github.com/new (sem README).
+- CLI fase de grupos (2 grupos, 3 rodadas)
+- Salvar / carregar / auto-save
+- Classificação por pontos, saldo e gols
+
+---
+
+## Alternativa sem GitHub CLI
+
+1. Crie repositório vazio em https://github.com/new (sem README inicial).
 2. Execute:
 
 ```powershell
-$git = "C:\Users\igor.c.silva\AppData\Local\Programs\Git\bin\git.exe"
+$git = "$env:LOCALAPPDATA\Programs\Git\bin\git.exe"
 cd "c:\Users\igor.c.silva\OneDrive - Accenture\06-Pessoal\05 - Training\Simulador Copa do mundo com Cursor"
 & $git remote add origin https://github.com/SEU_USUARIO/NOME_DO_REPO.git
 & $git push -u origin main
 & $git push origin v0.1.0
 ```
 
-## Versão no código
+---
 
-`src/__init__.py` → `__version__ = "0.1.0"`
+## Comandos Git úteis (após setup)
+
+```powershell
+$git = "$env:LOCALAPPDATA\Programs\Git\bin\git.exe"
+cd "c:\Users\igor.c.silva\OneDrive - Accenture\06-Pessoal\05 - Training\Simulador Copa do mundo com Cursor"
+
+& $git status
+& $git log --oneline -5
+& $git tag -l
+```
+
+### Novo commit após mudanças
+
+```powershell
+& $git add .
+& $git commit -m "descricao da mudanca"
+& $git push
+```
+
+### Nova versão (ex.: 0.2.0)
+
+1. Atualizar `__version__` em `src/__init__.py`
+2. Atualizar histórico em `docs/ESTRUTURA.md` (seção 13)
+3. `git tag -a v0.2.0 -m "..."` e `git push origin v0.2.0`
+
+---
+
+## Git no PATH (Windows)
+
+Se `git` não for reconhecido no terminal, use o caminho completo:
+
+`%LOCALAPPDATA%\Programs\Git\bin\git.exe`
+
+Ou reinicie o terminal após instalar o [Git for Windows](https://git-scm.com/).
+
+---
+
+## OneDrive
+
+O projeto pode estar sincronizado pelo OneDrive. Para evitar conflitos de `.git` entre PCs, prefira clonar do GitHub em uma pasta de trabalho local.

@@ -1,8 +1,7 @@
 """
 Classificação e desempate FIFA na fase de grupos.
 
-Fase 1: compute_group_table com critérios simples (pontos, saldo, gols).
-Fase 2: rank_teams_fifa com H2H, fair play e ranking FIFA.
+Fase 2: compute_group_table com critérios FIFA (H2H, geral, fair play, ranking).
 """
 
 from __future__ import annotations
@@ -15,42 +14,113 @@ def compute_group_table(
     matches: list[Match],
     teams: dict[str, Team],
 ) -> list[GroupStanding]:
-    """
-    Calcula a tabela de um grupo.
-
-    Fase 1: ordenar por pontos, saldo geral, gols marcados.
-    Fase 2: aplicar desempate FIFA completo para times empatados.
-    """
-    group_matches = [
-        m
-        for m in matches
-        if m.grupo == group_id and m.is_played
-    ]
+    """Calcula a tabela de um grupo com desempate FIFA 2026."""
+    group_matches = [m for m in matches if m.grupo == group_id and m.is_played]
     codes = _team_codes_in_group(group_id, matches, teams)
     table = {code: GroupStanding(team_code=code) for code in codes}
 
     for m in group_matches:
         _apply_result(table[m.mandante], table[m.visitante], m)
 
-    ranked = sorted(
-        table.values(),
-        key=lambda s: (s.points, s.goal_difference, s.goals_for),
-        reverse=True,
-    )
-    return ranked
+    by_points: dict[int, list[str]] = {}
+    for row in table.values():
+        by_points.setdefault(row.points, []).append(row.team_code)
+
+    ranked_codes: list[str] = []
+    for pts in sorted(by_points.keys(), reverse=True):
+        tied = by_points[pts]
+        if len(tied) == 1:
+            ranked_codes.append(tied[0])
+        else:
+            ranked_codes.extend(rank_teams_fifa(tied, group_matches, teams, table))
+
+    return [table[code] for code in ranked_codes]
 
 
 def rank_teams_fifa(
     tied_codes: list[str],
     matches: list[Match],
     teams: dict[str, Team],
+    overall: dict[str, GroupStanding] | None = None,
 ) -> list[str]:
     """
     Ordena times empatados em pontos conforme regulamento FIFA 2026.
 
-    Fase 2: implementar passos 1–3 (H2H, geral, fair play, ranking).
+    Passo 1: confronto direto (com reaplicação se 3+ empatados).
+    Passo 2: saldo geral, gols, fair play.
+    Passo 3: ranking FIFA (menor = melhor).
     """
-    raise NotImplementedError("Implementar na Fase 2 — ver docs/ESTRUTURA.md seção 5")
+    if len(tied_codes) <= 1:
+        return list(tied_codes)
+
+    if overall is None:
+        overall = {c: GroupStanding(team_code=c) for c in tied_codes}
+
+    return _order_tied_h2h_then_overall(tied_codes, matches, teams, overall)
+
+
+def _order_tied_h2h_then_overall(
+    codes: list[str],
+    matches: list[Match],
+    teams: dict[str, Team],
+    overall: dict[str, GroupStanding],
+) -> list[str]:
+    if len(codes) <= 1:
+        return list(codes)
+
+    h2h = _h2h_standings(codes, matches)
+
+    def h2h_key(code: str) -> tuple[int, int, int]:
+        s = h2h[code]
+        return (s.points, s.goal_difference, s.goals_for)
+
+    if len(set(h2h_key(c) for c in codes)) == len(codes):
+        return sorted(codes, key=lambda c: (-h2h_key(c)[0], -h2h_key(c)[1], -h2h_key(c)[2]))
+
+    by_h2h = sorted(codes, key=lambda c: (-h2h_key(c)[0], -h2h_key(c)[1], -h2h_key(c)[2]))
+
+    result: list[str] = []
+    i = 0
+    while i < len(by_h2h):
+        j = i + 1
+        while j < len(by_h2h) and h2h_key(by_h2h[j]) == h2h_key(by_h2h[i]):
+            j += 1
+        subgroup = by_h2h[i:j]
+        if len(subgroup) == 1:
+            result.append(subgroup[0])
+        elif len(subgroup) == len(codes):
+            result.extend(_order_by_overall_fifa(subgroup, overall, teams))
+        else:
+            result.extend(_order_tied_h2h_then_overall(subgroup, matches, teams, overall))
+        i = j
+    return result
+
+
+def _order_by_overall_fifa(
+    codes: list[str],
+    overall: dict[str, GroupStanding],
+    teams: dict[str, Team],
+) -> list[str]:
+    return sorted(
+        codes,
+        key=lambda c: (
+            -overall[c].goal_difference,
+            -overall[c].goals_for,
+            -teams[c].fair_play,
+            teams[c].fifa_ranking,
+        ),
+    )
+
+
+def _h2h_standings(codes: list[str], matches: list[Match]) -> dict[str, GroupStanding]:
+    code_set = set(codes)
+    table = {code: GroupStanding(team_code=code) for code in codes}
+    for m in matches:
+        if not m.is_played:
+            continue
+        if m.mandante in code_set and m.visitante in code_set:
+            _apply_result(table[m.mandante], table[m.visitante], m)
+    return table
 
 
 def _team_codes_in_group(

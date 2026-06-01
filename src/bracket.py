@@ -1,8 +1,8 @@
 """
-Montagem da chave do mata-mata (32 avos com Anexo C).
+Montagem da chave do mata-mata.
 
-Fase 3: chave reduzida para mini torneio (4 classificados).
-Fase 4: build_round_of_32 com round_of_32_base.json e anexo_c_495.json.
+Fase 3: chave reduzida — 1A×2B, 1B×2A, final entre vencedores.
+Fase 4: build_round_of_32 com Anexo C.
 """
 
 from __future__ import annotations
@@ -20,26 +20,64 @@ def load_anexo_c() -> dict[str, Any]:
     return raw.get("mappings", raw)
 
 
+def build_mini_bracket(
+    qualified: dict[str, list[tuple[int, str]]],
+) -> list[Match]:
+    """
+    Semifinais do MVP: 1A×2B e 1B×2A.
+
+    qualified: {grupo: [(posição, código), ...]} com 1º e 2º de cada grupo.
+  A final é criada ao avançar da semifinal.
+    """
+    first: dict[str, str] = {}
+    second: dict[str, str] = {}
+    for group_id, places in qualified.items():
+        for pos, code in places:
+            if pos == 1:
+                first[group_id] = code
+            elif pos == 2:
+                second[group_id] = code
+
+    return [
+        Match(
+            id="SF-01",
+            grupo=None,
+            rodada=None,
+            fase="semi",
+            mandante=first["A"],
+            visitante=second["B"],
+            data="2026-07-04",
+        ),
+        Match(
+            id="SF-02",
+            grupo=None,
+            rodada=None,
+            fase="semi",
+            mandante=first["B"],
+            visitante=second["A"],
+            data="2026-07-05",
+        ),
+    ]
+
+
+def build_final_match(winner_sf01: str, winner_sf02: str) -> Match:
+    """Final entre vencedores das semifinais."""
+    return Match(
+        id="FINAL",
+        grupo=None,
+        rodada=None,
+        fase="final",
+        mandante=winner_sf01,
+        visitante=winner_sf02,
+        data="2026-07-10",
+    )
+
+
 def build_round_of_32(
     group_winners: dict[str, str],
     group_runners_up: dict[str, str],
     third_place_groups: list[str],
     third_place_teams: dict[str, str],
 ) -> list[Match]:
-    """
-    Monta os 16 jogos das 32 avos de final.
-
-    Fase 4: usar combination_key + lookup no Anexo C.
-    """
+    """Fase 4: montar 32 avos com Anexo C."""
     raise NotImplementedError("Implementar na Fase 4")
-
-
-def build_mini_bracket(
-    qualified: list[tuple[str, int]],
-) -> list[Match]:
-    """
-    Chave simplificada para Fase 3: 4 times (2 grupos × top 2).
-
-    qualified: [(team_code, posicao_no_grupo), ...]
-    """
-    raise NotImplementedError("Implementar na Fase 3")

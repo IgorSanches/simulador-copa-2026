@@ -1,0 +1,2 @@
+cd "c:\Users\igor.c.silva\OneDrive - Accenture\06-Pessoal\05 - Training\Simulador Copa do mundo com Cursor"
+python -m src.cli

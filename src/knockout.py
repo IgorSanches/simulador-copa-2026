@@ -1,11 +1,12 @@
 """
 Lógica do mata-mata: resolver partida e avançar rodada.
 
-Fase de implementação: 3 (mini) e 4 (completo).
+Fase 3: semifinais + final do MVP.
 """
 
 from __future__ import annotations
 
+from src.bracket import build_final_match
 from src.models import Match
 from src.penalties import resolve
 
@@ -17,8 +18,7 @@ def resolve_match(
     """
     Retorna código do vencedor.
 
-    Usa placar do jogo; empate → penalties.resolve com seed=match.id.
-    Registra em penalty_winners se decidir nos pênaltis.
+    Empate → penalties.resolve com seed=match.id.
     """
     if not match.is_played:
         raise ValueError(f"Jogo {match.id} ainda não tem placar")
@@ -36,13 +36,25 @@ def resolve_match(
     return winner
 
 
-def advance_round(
-    matches: list[Match],
+def winner_label(
+    match: Match,
     penalty_winners: dict[str, str],
-) -> list[Match]:
-    """
-    Gera jogos da próxima fase a partir dos vencedores.
+    team_name_fn,
+) -> str:
+    """Nome do vencedor com sufixo (p) se foi nos pênaltis."""
+    winner = resolve_match(match, penalty_winners)
+    name = team_name_fn(winner)
+    if match.id in penalty_winners:
+        return f"{name} ({winner}) (p)"
+    return f"{name} ({winner})"
 
-    Fase 3/4: implementar pareamento da chave.
-    """
-    raise NotImplementedError("Implementar na Fase 3")
+
+def create_final_from_semis(
+    semi_matches: list[Match],
+    penalty_winners: dict[str, str],
+) -> Match:
+    """Cria jogo da final com vencedores de SF-01 e SF-02."""
+    by_id = {m.id: m for m in semi_matches}
+    w1 = resolve_match(by_id["SF-01"], penalty_winners)
+    w2 = resolve_match(by_id["SF-02"], penalty_winners)
+    return build_final_match(w1, w2)

@@ -1,12 +1,13 @@
 """
-Interface de linha de comando — Fase 1.
+Interface de linha de comando — Fases 1–3.
 
-Menu: jogos da rodada, placares, tabelas, avançar rodada, salvar/carregar.
+Menu: grupos, mata-mata (semi + final), salvar/carregar.
 Sem lógica FIFA aqui — apenas chama simulation.py.
 """
 
 from __future__ import annotations
 
+from src.knockout import winner_label
 from src.loader import load_state, load_tournament, save_state
 from src.simulation import Simulation
 
@@ -14,7 +15,7 @@ from src.simulation import Simulation
 def main() -> None:
     """Ponto de entrada da CLI."""
     print("=" * 50)
-    print("  Simulador Copa do Mundo 2026")
+    print("  Simulador Copa do Mundo 2026  (v0.2.0)")
     print("=" * 50)
     print()
 
@@ -38,10 +39,10 @@ def _run_menu(sim: Simulation) -> None:
     while True:
         _print_status(sim)
         print("--- Menu ---")
-        print("1. Ver jogos da rodada atual")
+        print("1. Ver jogos da fase atual")
         print("2. Informar placar de um jogo")
         print("3. Ver classificação dos grupos")
-        print("4. Avançar rodada")
+        print("4. Avançar rodada / fase")
         print("5. Salvar simulação")
         print("6. Carregar simulação salva")
         print("0. Sair")
@@ -53,13 +54,13 @@ def _run_menu(sim: Simulation) -> None:
             print("Até logo!")
             break
         if opcao == "1":
-            _list_round_matches(sim)
+            _list_matches(sim)
         elif opcao == "2":
             _enter_score(sim)
         elif opcao == "3":
             _show_standings(sim)
         elif opcao == "4":
-            _advance_round(sim)
+            _advance(sim)
         elif opcao == "5":
             _save_simulation(sim)
         elif opcao == "6":
@@ -69,7 +70,17 @@ def _run_menu(sim: Simulation) -> None:
 
 
 def _print_status(sim: Simulation) -> None:
-    if sim.is_groups_phase_complete():
+    if sim.is_tournament_complete():
+        print("Status: torneio encerrado — campeão definido")
+    elif sim.state.knockout_round == "semi":
+        pend = sim.pending_matches_count()
+        print(f"Status: semifinais ({pend} jogo(s) sem placar)")
+    elif sim.state.knockout_round == "final":
+        pend = sim.pending_matches_count()
+        print(f"Status: final ({pend} jogo(s) sem placar)")
+    elif sim.state.groups_finished and sim.state.knockout_round == "none":
+        print("Status: grupos encerrados — use opção 4 para iniciar o mata-mata")
+    elif sim.is_groups_phase_complete():
         print("Status: fase de grupos encerrada")
     else:
         pend = sim.pending_matches_count()
@@ -80,9 +91,19 @@ def _print_status(sim: Simulation) -> None:
     print()
 
 
-def _list_round_matches(sim: Simulation) -> None:
-    if sim.is_groups_phase_complete():
-        print("Fase de grupos já encerrada. Todos os jogos:\n")
+def _list_matches(sim: Simulation) -> None:
+    if sim.is_tournament_complete():
+        print("Todos os jogos do torneio:\n")
+        jogos = sorted(sim.all_matches(), key=lambda m: (m.fase, m.id))
+    elif sim.state.knockout_round in ("semi", "final"):
+        jogos = sim.current_knockout_matches()
+        fase = "semifinal" if sim.state.knockout_round == "semi" else "final"
+        print(f"Jogos da {fase}:\n")
+        if not jogos:
+            print("Nenhum jogo nesta fase.\n")
+            return
+    elif sim.state.groups_finished:
+        print("Fase de grupos — todos os jogos:\n")
         jogos = sorted(sim.group_matches(), key=lambda m: (m.rodada or 0, m.id))
     else:
         jogos = sim.current_round_matches()
@@ -97,31 +118,41 @@ def _list_round_matches(sim: Simulation) -> None:
             if j.is_played
             else "— x —"
         )
+        extra = ""
+        if j.is_played and j.id in sim.state.penalty_winners:
+            w = sim.state.penalty_winners[j.id]
+            extra = f"  -> {sim.team_name(w)} (p)"
         grupo = f"Grupo {j.grupo} | " if j.grupo else ""
+        fase = f"{j.fase} | " if j.fase != "grupos" else ""
         print(
-            f"  [{j.id}] {grupo}{sim.team_name(j.mandante)} "
-            f"{placar} {sim.team_name(j.visitante)} ({j.data})"
+            f"  [{j.id}] {fase}{grupo}{sim.team_name(j.mandante)} "
+            f"{placar} {sim.team_name(j.visitante)}{extra}"
         )
     print()
 
 
 def _enter_score(sim: Simulation) -> None:
-    if sim.is_groups_phase_complete():
-        print("A fase de grupos já foi encerrada.\n")
+    if sim.is_tournament_complete():
+        print("O torneio já foi encerrado.\n")
         return
 
-    match_id = input("ID do jogo (ex.: A1): ").strip().upper()
+    if sim.state.groups_finished and sim.state.knockout_round == "none":
+        print("Use a opção 4 para iniciar o mata-mata antes de novos placares eliminatórios.\n")
+        return
+
+    match_id = input("ID do jogo (ex.: A1, SF-01, FINAL): ").strip().upper()
     match = sim.match_by_id(match_id)
     if match is None:
         print(f"Jogo '{match_id}' não encontrado.\n")
         return
-    if match.fase != "grupos":
-        print("Este jogo não é da fase de grupos.\n")
+
+    if match.fase == "grupos" and sim.state.groups_finished:
+        print("A fase de grupos já foi encerrada.\n")
         return
 
+    rodada = f"rodada {match.rodada}" if match.rodada else match.fase
     print(
-        f"{sim.team_name(match.mandante)} x {sim.team_name(match.visitante)} "
-        f"(rodada {match.rodada})"
+        f"{sim.team_name(match.mandante)} x {sim.team_name(match.visitante)} ({rodada})"
     )
 
     try:
@@ -129,7 +160,7 @@ def _enter_score(sim: Simulation) -> None:
         gols_v = _read_non_negative_int("Gols do visitante: ")
         sim.set_score(match_id, gols_m, gols_v)
         print(f"Placar registrado: {gols_m} x {gols_v}\n")
-    except ValueError as e:
+    except (ValueError, KeyError) as e:
         print(f"Erro: {e}\n")
 
 
@@ -164,12 +195,39 @@ def _show_standings(sim: Simulation) -> None:
                 f"{row.goal_difference:>4} {row.goals_for:>3}"
             )
         print()
-    print("(Ordenação Fase 1: pontos → saldo de gols → gols marcados)\n")
+    print("(Ordenação: regras FIFA 2026 — pontos, confronto direto, saldo, gols, fair play, ranking)\n")
 
 
-def _advance_round(sim: Simulation) -> None:
-    if sim.is_groups_phase_complete():
-        print("A fase de grupos já foi encerrada.\n")
+def _advance(sim: Simulation) -> None:
+    if sim.is_tournament_complete():
+        _show_champion(sim)
+        return
+
+    if sim.state.groups_finished and sim.state.knockout_round == "none":
+        sim.start_knockout()
+        print("Mata-mata iniciado!")
+        print("Semifinais: SF-01 (1ºA x 2ºB), SF-02 (1ºB x 2ºA)\n")
+        _autosave(sim)
+        return
+
+    if sim.state.knockout_round in ("semi", "final"):
+        if not sim.can_advance_knockout():
+            pend = sim.pending_matches_count()
+            print(f"Não é possível avançar: faltam placares em {pend} jogo(s).\n")
+            return
+        result = sim.next_round()
+        if result == "knockout_final":
+            print("Semifinais encerradas. Final gerada: FINAL\n")
+            _autosave(sim)
+        elif result == "tournament_complete":
+            print("Final encerrada!\n")
+            _show_champion(sim)
+            _autosave(sim)
+        else:
+            print("Não foi possível avançar.\n")
+        return
+
+    if sim.is_groups_phase_complete() and sim.state.knockout_round != "none":
         _show_qualified(sim)
         return
 
@@ -188,6 +246,8 @@ def _advance_round(sim: Simulation) -> None:
     elif result == "groups_complete":
         print("Fase de grupos encerrada!")
         _show_qualified(sim)
+        sim.start_knockout()
+        print("Mata-mata iniciado: semifinais SF-01 e SF-02.")
         _autosave(sim)
     else:
         print("Não foi possível avançar a rodada.\n")
@@ -203,7 +263,19 @@ def _show_qualified(sim: Simulation) -> None:
             labels.append(f"{pos}º {sim.team_name(code)} ({code})")
         print(f"  Grupo {group_id}: {', '.join(labels)}")
     print()
-    print("Próximo passo (Fase 3): mata-mata com estes classificados.\n")
+
+
+def _show_champion(sim: Simulation) -> None:
+    champion = sim.get_champion()
+    if champion is None:
+        print("Campeão ainda não definido.\n")
+        return
+    final = sim.match_by_id("FINAL")
+    if final and final.is_played:
+        label = winner_label(final, sim.state.penalty_winners, sim.team_name)
+        print(f"Campeão do torneio MVP: {label}\n")
+    else:
+        print(f"Campeão: {sim.team_name(champion)} ({champion})\n")
 
 
 def _autosave(sim: Simulation) -> None:
@@ -222,7 +294,6 @@ def _confirm_yes(prompt: str) -> bool:
 
 
 def _load_simulation(sim: Simulation) -> Simulation:
-    """Carrega data/saves/simulacao.json, com confirmação se houver progresso local."""
     saved = load_state()
     if saved is None:
         print("Nenhuma simulação salva encontrada.\n")
@@ -236,8 +307,14 @@ def _load_simulation(sim: Simulation) -> Simulation:
 
     loaded = Simulation.from_dict(saved)
     n_scores = len(loaded.state.scores)
-    if loaded.is_groups_phase_complete():
-        print("Simulação carregada: fase de grupos encerrada.")
+    if loaded.is_tournament_complete():
+        print("Simulação carregada: torneio encerrado.")
+    elif loaded.state.knockout_round == "semi":
+        print("Simulação carregada: semifinais.")
+    elif loaded.state.knockout_round == "final":
+        print("Simulação carregada: final.")
+    elif loaded.is_groups_phase_complete():
+        print("Simulação carregada: grupos encerrados.")
     else:
         print(
             f"Simulação carregada: rodada {loaded.state.rodada_atual} "

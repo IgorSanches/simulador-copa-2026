@@ -1,0 +1,492 @@
+================================================================================
+  SIMULADOR COPA DO MUNDO 2026 — AULA COMPLETA DO SISTEMA
+  Versao do projeto: 0.2.0
+  Publico: aluno aprendendo Python
+  Estilo: explicacao de professor em sala de aula
+================================================================================
+
+
+Olá! Este documento explica TODO o sistema do simulador como se estivessemos
+em uma aula. Voce nao precisa decorar tudo de uma vez. Leia por partes, rode
+o programa no terminal e volte aqui quando tiver duvida.
+
+
+================================================================================
+PARTE 1 — O QUE E ESTE PROJETO?
+================================================================================
+
+Imagine um caderno da Copa do Mundo:
+
+  - Na primeira pagina estao os TIMES e os JOGOS ja sorteados (dados fixos).
+  - Voce escreve os PLACARES a lapis conforme imagina o resultado.
+  - O programa calcula a TABELA de cada grupo (pontos, vitorias, saldo de gols).
+  - Depois de 3 rodadas, ele diz quem ficou em 1o e 2o em cada grupo.
+  - Na v0.2.0: semifinais, final e campeao (com penaltis em empate).
+
+Isso e o Simulador Copa 2026 na versao 0.2.0.
+
+O que ele NAO faz ainda (mas esta planejado):
+
+  - Copa com 48 selecoes e 72 jogos — Fase 4
+  - Site na internet — Fase 5
+
+Voce estuda Python aqui: listas, dicionarios, classes, arquivos JSON, e como
+separar "regras do jogo" de "tela para o usuario".
+
+
+================================================================================
+PARTE 2 — DUAS COISAS DIFERENTES (NAO CONFUNDA)
+================================================================================
+
+  (A) CURSOR + INTELIGENCIA ARTIFICIAL
+      - Ferramenta onde voce programa e pede ajuda.
+      - Modos: Agent (edita codigo), Ask (so explica), Plan (planeja antes).
+      - NAO faz parte do simulador em Python.
+
+  (B) SIMULADOR EM PYTHON
+      - Programa que VOCE roda: python -m src.cli
+      - Menu no terminal: ver jogos, digitar placar, etc.
+      - E o nosso projeto de estudo.
+
+O "agente" do Cursor ajuda a ESCREVER o codigo do simulador.
+O simulador em si nao tem IA dentro — so logica e matematica de futebol.
+
+
+================================================================================
+PARTE 3 — VISAO GERAL: COMO AS PECAS SE CONECTAM
+================================================================================
+
+Pense em uma fabrica com setores:
+
+  +------------------+
+  |  DADOS (JSON)    |  <- Informacao que quase nao muda (times, jogos)
+  +--------+---------+
+           |
+           v
+  +------------------+
+  |  MOTOR (src/)    |  <- Regras: placar, tabela, avancar rodada
+  +--------+---------+
+           |
+           v
+  +------------------+
+  |  CLI (cli.py)    |  <- O usuario ve menu e digita numeros
+  +------------------+
+
+Regra de ouro do projeto:
+
+  A CLI NAO deve saber calcular tabela FIFA.
+  Ela so PERGUNTA coisas ao motor (classe Simulation) e MOSTRA respostas.
+
+Isso se chama SEPARACAO DE RESPONSABILIDADES — habito profissional importante.
+
+
+Fluxo quando voce digita um placar:
+
+  1. CLI pede: "ID do jogo" e "gols mandante / visitante"
+  2. CLI chama: sim.set_score("A1", 2, 1)
+  3. Simulation guarda no dicionario state.scores
+  4. O objeto Match do jogo A1 recebe gols_mandante=2, gols_visitante=1
+  5. Quando voce pede tabela, Simulation chama standings.compute_group_table
+  6. CLI imprime a tabela bonita no terminal
+
+
+================================================================================
+PARTE 4 — PASTAS DO PROJETO (MAPA DA CASA)
+================================================================================
+
+Simulador Copa do mundo com Cursor/
+|
+|-- docs/                    Documentacao (este arquivo, ESTRUTURA.md, etc.)
+|-- data/                    Dados em JSON (nao sao codigo Python)
+|   |-- teams.json           Lista de selecoes (codigo, nome, ranking FIFA)
+|   |-- groups/
+|   |   |-- mvp_2grupos.json   12 jogos, grupos A e B (EM USO hoje)
+|   |   `-- copa_2026.json     Placeholder para Copa completa (Fase 4)
+|   |-- bracket/             Chaves do mata-mata (futuro)
+|   `-- saves/
+|       `-- simulacao.json   SEU progresso (criado ao salvar; nao vai pro Git)
+|
+|-- src/                     CODIGO PYTHON do motor + CLI
+|   |-- models.py            "Formularios" dos dados (classes)
+|   |-- loader.py            Ler/escrever JSON
+|   |-- standings.py         Calcular classificacao
+|   |-- simulation.py        Dono do jogo em andamento
+|   |-- cli.py               Menu do terminal
+|   |-- penalties.py         Sorteio de penaltis (pronto, usado na Fase 3)
+|   |-- knockout.py          Mata-mata (parcial)
+|   |-- bracket.py           Montar chave (futuro)
+|   `-- third_place.py       Melhores terceiros (futuro)
+|
+|-- tests/                   Testes automaticos (unittest)
+|-- web/                     Site futuro (Fase 5)
+|-- README.md                Cartao de visita do projeto
+`-- requirements.txt         Dependencias (hoje: so biblioteca padrao)
+
+
+================================================================================
+PARTE 5 — OS DADOS (JSON) — O CADERNO FIXO
+================================================================================
+
+Por que JSON e nao digitar times no codigo?
+
+  - Facil mudar jogos sem reescrever Python
+  - Facil um dia carregar a Copa inteira de um arquivo grande
+  - Formato que a web tambem usa (Fase 5)
+
+--- teams.json ---
+
+Cada time tem:
+  code         -> Sigla de 3 letras (MEX, BRA)
+  name         -> Nome para exibir ("Mexico")
+  fifa_ranking -> Numero para desempate futuro (menor = melhor)
+  fair_play    -> Cartoes (Fase 2)
+
+--- mvp_2grupos.json ---
+
+Contem:
+  tournament   -> Nome do torneio
+  groups       -> ["A", "B"]
+  teams        -> Lista de codigos participantes
+  matches      -> Lista de 12 jogos
+
+Cada jogo (match) tem:
+  id           -> Ex: "A1" (unico)
+  grupo        -> "A" ou "B"
+  rodada       -> 1, 2 ou 3
+  fase         -> "grupos" (mata-mata usara outros valores)
+  mandante     -> Codigo do time da casa
+  visitante    -> Codigo do time de fora
+  data         -> Data ficticia do jogo
+  gols_*       -> null ate voce informar placar
+
+--- simulacao.json (em data/saves/) ---
+
+Criado quando voce SALVA ou AVANCA rodada (auto-save).
+Guarda o ESTADO da partida que voce esta jogando:
+
+  tournament_file   -> Qual JSON de jogos usar
+  rodada_atual      -> 1, 2 ou 3
+  groups_finished   -> true quando acabou a fase de grupos
+  scores            -> {"A1": {"gols_mandante": 2, "gols_visitante": 1}, ...}
+  penalty_winners   -> Para mata-mata futuro
+
+Se apagar esse arquivo, comeca do zero (salvo se voce tiver backup).
+
+
+================================================================================
+PARTE 6 — MODELS.PY — OS "MOLDES" DOS DADOS (CLASSES)
+================================================================================
+
+Em Python, @dataclass cria uma classe que guarda campos organizados.
+
+Team (selecao):
+  - code, name, fifa_ranking, fair_play
+
+Match (partida):
+  - id, grupo, rodada, mandante, visitante, gols...
+  - Propriedade is_played: True se os dois gols nao sao None
+
+GroupStanding (linha da tabela):
+  - team_code, points, played, wins, draws, losses
+  - goals_for, goals_against
+  - goal_difference (calculado: gols feitos - gols sofridos)
+
+Tournament (pacote do torneio carregado):
+  - name, groups, matches, etc.
+
+SimulationState (estado da simulacao):
+  - rodada_atual, scores, groups_finished...
+
+Phase (enum):
+  - Valores como GRUPOS, ROUND_OF_32, FINAL...
+  - Enum evita erros de digitar string errada
+
+Analogia: models.py sao as FICHAS em branco.
+loader.py preenche as fichas com dados do JSON.
+simulation.py move as fichas durante o jogo.
+
+
+================================================================================
+PARTE 7 — LOADER.PY — LENDO E GRAVANDO ARQUIVOS
+================================================================================
+
+Funcoes principais:
+
+  load_teams()
+    -> Le teams.json
+    -> Devolve dicionario: {"MEX": Team(...), "BRA": Team(...)}
+
+  load_tournament("groups/mvp_2grupos.json")
+    -> Le os jogos
+    -> Devolve objeto Tournament com lista de Match
+
+  save_state(dicionario)
+    -> Grava simulacao.json
+
+  load_state()
+    -> Le simulacao.json ou None se nao existir
+
+PROJECT_ROOT e DATA_DIR:
+  - loader descobre sozinho onde fica a pasta data/
+  - Usa Path(__file__) para nao depender de "de onde voce rodou o comando"
+
+Isso e importante: seu programa funciona mesmo se voce abrir o terminal
+de outra pasta, desde que execute python -m src.cli da raiz do projeto.
+
+
+================================================================================
+PARTE 8 — STANDINGS.PY — A MATEMATICA DA TABELA
+================================================================================
+
+Funcao principal HOJE: compute_group_table(grupo, jogos, times)
+
+Passo a passo do algoritmo:
+
+  1. Pegar so jogos DAQUELE grupo que ja tem placar
+  2. Criar uma linha GroupStanding para cada time do grupo
+  3. Para cada jogo finalizado, atualizar as duas linhas:
+       - Vitoria: +3 pontos para quem ganhou
+       - Empate: +1 para cada
+       - Atualizar gols feitos e sofridos
+  4. Ordenar com rank_teams_fifa(): H2H entre empatados, saldo geral,
+     fair_play (teams.json), ranking FIFA.
+
+Exemplo mental:
+  Se Mexico tem 7 pontos e Coreia tem 4, Mexico fica acima.
+  Se empatarem em pontos, quem tiver melhor saldo de gols sobe.
+
+
+================================================================================
+PARTE 9 — SIMULATION.PY — O "DIRETOR" DO JOGO
+================================================================================
+
+A classe Simulation e o cerebro. A CLI pergunta a ela; ela coordena o resto.
+
+Ao nascer ( __init__ ):
+  - Carrega torneio e times
+  - Cria SimulationState (rodada 1, scores vazio)
+  - Aplica placares antigos se estiver carregando save
+
+Metodos que voce deve entender:
+
+  set_score(id, gols_m, gols_v)
+    Registra placar. Valida: nao negativo, jogo existe, grupos nao encerrados.
+
+  current_round_matches()
+    Lista jogos da rodada_atual (ex: rodada 1 -> A1, A2, B1, B2).
+
+  can_advance_round()
+    True somente se TODOS os jogos da rodada atual tem placar.
+
+  next_round()
+    Retorna string:
+      "advanced"            -> proxima rodada de grupos
+      "groups_complete"     -> rodada 3 encerrada
+      "knockout_started"    -> semifinais criadas
+      "knockout_final"      -> final gerada
+      "tournament_complete" -> campeao definido
+      "blocked"             -> nao pode avancar
+
+  start_knockout() / current_knockout_matches() / get_champion()
+    Mata-mata: SF-01, SF-02, FINAL.
+
+  get_group_table("A") / get_all_group_tables()
+    Usa standings para devolver tabela ordenada.
+
+  get_qualified_teams()
+    Depois dos grupos: 1o e 2o de cada grupo.
+
+  to_dict() / from_dict()
+    Serializacao: transforma Simulation em JSON e vice-versa.
+    Essencial para salvar e carregar.
+
+
+================================================================================
+PARTE 10 — CLI.PY — A CARA VISIVEL PARA O USUARIO
+================================================================================
+
+main():
+  1. Banner "Simulador Copa 2026"
+  2. _ask_load_or_new() — carregar save ou comecar novo?
+  3. _run_menu(sim) — loop infinito ate opcao 0
+
+Menu:
+
+  1 - Listar jogos da rodada (ou todos se grupos acabaram)
+  2 - Informar placar
+  3 - Ver classificacao
+  4 - Avancar rodada (+ AUTO-SAVE se der certo)
+  5 - Salvar manualmente
+  6 - Carregar save (pergunta se substitui progresso atual)
+  0 - Sair (oferece salvar)
+
+Funcoes auxiliares:
+
+  _autosave(sim)     -> save_state apos avancar rodada
+  _load_simulation   -> carrega JSON com confirmacao
+  _confirm_yes       -> aceita s, sim, y, yes
+
+Por que a CLI e "burra" de proposito?
+  Porque amanha podemos ter um SITE que chama a mesma Simulation,
+  sem copiar regras de futebol no JavaScript.
+
+
+================================================================================
+PARTE 11 — MATA-MATA E PENALTIS (v0.2.0)
+================================================================================
+
+penalties.py
+  resolve(mandante, visitante, seed=None)
+  - Empate no mata-mata: escolhe aleatoriamente quem passa
+  - Com seed (ex: id do jogo), o sorteio e sempre o mesmo (reproduzivel)
+
+knockout.py
+  resolve_match() — quem venceu este jogo?
+  create_final_from_semis() — monta FINAL apos as duas semis
+
+bracket.py
+  build_mini_bracket() — SF-01 (1A x 2B), SF-02 (1B x 2A)
+  build_final_match() — vencedores das semis
+  build_round_of_32() — Fase 4: Copa inteira (futuro)
+
+third_place.py
+  Ranquear os 8 melhores terceiros colocados — Fase 4
+  combination_key() — chave para Anexo C da FIFA (495 cenarios)
+
+
+================================================================================
+PARTE 12 — RODANDO O SISTEMA (LABORATORIO)
+================================================================================
+
+No PowerShell, na pasta do projeto:
+
+  python -m venv .venv
+  .venv\Scripts\activate
+  python -m src.cli
+
+Testes automaticos:
+
+  python -m unittest discover -s tests -v
+
+O que os testes fazem?
+  - Simulam placares sem voce digitar no teclado
+  - Garantem que tabela e avanco de rodada funcionam
+  - Se voce quebrar algo, um teste falha em vermelho
+
+
+================================================================================
+PARTE 13 — JORNADA DO USUARIO (ROTEIRO DE AULA PRATICA)
+================================================================================
+
+Exercicio sugerido (faca na ordem):
+
+  1. Rode o CLI sem save. Opcao 1: veja rodada 1.
+  2. Opcao 2: coloque placar em A1 (ex: 2 x 1).
+  3. Opcao 3: veja tabela do grupo A mudar.
+  4. Complete A2, B1, B2. Tente opcao 4 antes de terminar -> bloqueado.
+  5. Complete todos. Opcao 4 -> rodada 2 + mensagem de auto-save.
+  6. Abra data/saves/simulacao.json no bloco de notas e reconheca os campos.
+  7. Feche o programa, abra de novo, carregue save (s).
+  8. Termine as 3 rodadas. Veja classificados.
+
+Perguntas para refletir (tipo prova):
+
+  - Por que scores fica em state e tambem em cada Match?
+  - O que acontece se rodada_atual for 2 mas faltar placar da rodada 1?
+    (Nada impede hoje — avancar so olha rodada ATUAL.)
+  - Por que simulacao.json nao vai para o Git?
+
+
+================================================================================
+PARTE 14 — REGRAS DE FUTEBOL: MVP vs COPA 2026 COMPLETA
+================================================================================
+
+HOJE (v0.1.0):
+  Grupos A e B, 4 times cada, todos contra todos (3 jogos por time).
+  Classificacao: pontos, saldo, gols.
+
+COPA 2026 REAL (objetivo final):
+  48 times, 12 grupos, 72 jogos na primeira fase.
+  32 classificam (24 + 8 melhores terceiros).
+  Mata-mata com 32 avos, oitavas, quartas, semi, final.
+  Desempate FIFA com confronto direto.
+  495 combinacoes possiveis de terceiros colocados (Anexo C).
+
+O projeto cresce por FASES para voce nao se perder.
+
+
+================================================================================
+PARTE 15 — ROADMAP (PROXIMAS AULAS DE CODIGO)
+================================================================================
+
+  Fase 2 — CONCLUIDA: rank_teams_fifa em standings.py (H2H, fair play, ranking)
+
+  Fase 3 — CONCLUIDA: semi SF-01/SF-02, FINAL, campeao, penaltis (p)
+
+  Fase 4 — Professor explica: "dados grandes + tabela FIFA oficial"
+           copa_2026.json + anexo_c_495.json
+
+  Fase 5 — Professor explica: "mesmo motor, outra interface"
+           FastAPI + HTML chamando Simulation
+
+
+================================================================================
+PARTE 16 — GLOSSARIO PARA O ALUNO
+================================================================================
+
+  CLI        Interface de linha de comando (texto no terminal)
+  JSON       Formato de arquivo chave-valor (como dicionario Python)
+  MVP        Versao minima viavel (menor produto que funciona)
+  Estado     Tudo que muda durante a simulacao (rodada, placares)
+  Seed       Semente para random — mesmo seed = mesmo "sorteio"
+  H2H        Head-to-head = confronto direto
+  Stub       Funcao que existe mas ainda nao faz nada (NotImplemented)
+  Auto-save  Salvar sozinho apos certa acao (opcao 4)
+  Tag Git    Etiqueta em uma versao (v0.2.0)
+
+
+================================================================================
+PARTE 17 — PERGUNTAS FREQUENTES
+================================================================================
+
+P: O Cursor e o simulador sao a mesma coisa?
+R: Nao. Cursor ajuda a programar. Simulador roda com python -m src.cli.
+
+P: Onde esta a versao do programa?
+R: src/__init__.py -> __version__ = "0.2.0"
+
+P: Posso mudar os times?
+R: Sim, edite data/teams.json e data/groups/mvp_2grupos.json juntos.
+
+P: Apaguei simulacao.json, perdi tudo?
+R: O progresso salvo sim. Placares nao salvos se perdem ao fechar.
+
+P: Como continuo estudando?
+R: Leia src/simulation.py linha por linha com este TXT ao lado.
+   Depois peca no Cursor (modo Agent): "Implementa Fase 4" (Copa completa).
+
+
+================================================================================
+PARTE 18 — ARQUIVOS DE AJUDA NO PROJETO
+================================================================================
+
+  README.md              Visao geral rapida
+  docs/ESTRUTURA.md      Guia tecnico para desenvolvedores
+  docs/USO_CLI.md        Manual do menu
+  docs/PUBLICAR_GITHUB.md  Git e GitHub
+  docs/AULA_SISTEMA.txt  Este arquivo (aula completa)
+
+
+================================================================================
+FIM DA AULA
+================================================================================
+
+Voce nao precisa entender 100% na primeira leitura.
+Programacao e construir entendimento em camadas — como aprender um idioma.
+
+Proximo passo sugerido: abra src/simulation.py e encontre o metodo set_score.
+Leia este TXT de novo so a Parte 9. Depois rode o CLI e faca o exercicio
+da Parte 13.
+
+Bons estudos!
+================================================================================
