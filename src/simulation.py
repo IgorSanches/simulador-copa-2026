@@ -110,8 +110,15 @@ class Simulation:
     def max_group_round(self) -> int:
         return max((m.rodada or 0 for m in self.group_matches()), default=3)
 
-    def set_score(self, match_id: str, gols_mandante: int, gols_visitante: int) -> None:
-        """Registra placar de um jogo (grupos ou mata-mata)."""
+    def set_score(
+        self, match_id: str, gols_mandante: int, gols_visitante: int
+    ) -> str | None:
+        """
+        Registra placar de um jogo (grupos ou mata-mata).
+
+        Returns:
+            Código do vencedor nos pênaltis se mata-mata empatado; None caso contrário.
+        """
         if gols_mandante < 0 or gols_visitante < 0:
             raise ValueError("Placar não pode ser negativo")
         match = self.match_by_id(match_id)
@@ -131,6 +138,15 @@ class Simulation:
         }
         match.gols_mandante = gols_mandante
         match.gols_visitante = gols_visitante
+
+        if match.fase == "grupos":
+            return None
+
+        if gols_mandante == gols_visitante:
+            return resolve_match(match, self.state.penalty_winners)
+
+        self.state.penalty_winners.pop(match_id, None)
+        return None
 
     def can_advance_round(self) -> bool:
         """True se todos os jogos da rodada de grupos atual têm placar."""

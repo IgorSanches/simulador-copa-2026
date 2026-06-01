@@ -62,6 +62,6 @@ python -m src.cli
 
 ## Dicas
 
-- Empate no mata-mata: vencedor sorteado (reprodutível ao recarregar o mesmo save).
+- Empate no mata-mata: ao registrar o placar, o programa já informa o vencedor nos pênaltis `(p)` (sorteio reproduzível no mesmo save).
 - Saves antigos da v0.1.0 continuam válidos; `knockout_round` inicia como `none`.
 - Se grupos encerraram mas o mata-mata não começou: opção **4** inicia as semifinais.

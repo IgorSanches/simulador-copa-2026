@@ -158,8 +158,14 @@ def _enter_score(sim: Simulation) -> None:
     try:
         gols_m = _read_non_negative_int("Gols do mandante: ")
         gols_v = _read_non_negative_int("Gols do visitante: ")
-        sim.set_score(match_id, gols_m, gols_v)
-        print(f"Placar registrado: {gols_m} x {gols_v}\n")
+        penalty_winner = sim.set_score(match_id, gols_m, gols_v)
+        print(f"Placar registrado: {gols_m} x {gols_v}")
+        if penalty_winner is not None:
+            print(
+                f"Empate — vencedor nos pênaltis: "
+                f"{sim.team_name(penalty_winner)} ({penalty_winner}) (p)"
+            )
+        print()
     except (ValueError, KeyError) as e:
         print(f"Erro: {e}\n")
 

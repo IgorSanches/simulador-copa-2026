@@ -59,6 +59,19 @@ class TestSimulation(unittest.TestCase):
         self.assertEqual(sim.next_round(), "tournament_complete")
         self.assertIsNotNone(sim.get_champion())
 
+    def test_penalty_winner_on_knockout_draw_at_set_score(self) -> None:
+        sim = Simulation(load_tournament())
+        for m in sim.group_matches():
+            sim.set_score(m.id, 1, 0)
+        while sim.next_round() == "advanced":
+            pass
+        sim.start_knockout()
+        semi = sim.current_knockout_matches()[0]
+        winner = sim.set_score(semi.id, 0, 0)
+        self.assertIsNotNone(winner)
+        self.assertIn(semi.id, sim.state.penalty_winners)
+        self.assertEqual(sim.state.penalty_winners[semi.id], winner)
+
     def test_load_knockout_state(self) -> None:
         sim = Simulation(load_tournament())
         for m in sim.group_matches():
